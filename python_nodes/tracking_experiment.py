@@ -57,7 +57,7 @@ class FreeContactExperimentNode(Node):
         self.dt = 0.05                       # 20 Hz
         self.angular_speed = 0.15             # rad/s
         self.linear_speed = 0.02            # m/s (was translation_speed)
-        self.standoff = 0.05                 # m (was surface_offset)
+        self.standoff = 0.20                 # m (was surface_offset)
         self.init_pose_received = False
 
         self.current_pose = PoseStamped()
