@@ -45,19 +45,14 @@ class FreeContactExperimentNode(Node):
     def __init__(self):
         super().__init__('free_contact_node')
 
-        # Parameters
-        self.declare_parameter('base_frame', 'fr3_link0')   # must match target_pose frame
-        self.declare_parameter('marker_frame', 'cam1_marker')
-        self.declare_parameter('marker_max_age', 1.0)         # s, older TF is treated as lost
-        self.base_frame = self.get_parameter('base_frame').value
-        self.marker_frame = self.get_parameter('marker_frame').value
-        self.marker_max_age = self.get_parameter('marker_max_age').value
+        self.base_frame = 'fr3_link0'
+        self.marker_frame = 'cam1_marker'
+        self.marker_max_age = 1.0       # s, TF older than this is considered lost
 
-        # Motion configuration
         self.dt = 0.05                       # 20 Hz
         self.angular_speed = 0.15             # rad/s
-        self.linear_speed = 0.02            # m/s (was translation_speed)
-        self.standoff = 0.05                 # m (was surface_offset)
+        self.linear_speed = 0.02            # m/s
+        self.standoff = 0.2                 # m
         self.init_pose_received = False
 
         self.current_pose = PoseStamped()

@@ -4,25 +4,26 @@ from scipy.spatial.transform import Rotation as R
 
 class TrackMarkerSB(StateBehavior):
     """Track the board: align EE z with the marker z-axis and hover at a standoff.
-
-    Assumed on node:
-      node.get_marker_pose() -> (R_base_marker: scipy Rotation, p_base_marker: np.ndarray(3)) | None
-          (None if TF is missing or stale; base frame = the frame of target_pose)
-      node.standoff, node.linear_speed, node.angular_speed, node.dt
-      node.fsm.track_done()
     """
 
-    ALPHA = 0.2            # low-pass factor (0..1), lower = smoother
-    POS_EPS = 0.001        # m
-    ANG_EPS = np.deg2rad(0.5)
-    SETTLE_TICKS = 25      # consecutive converged ticks required
-    MAX_JUMP = 0.05        # m, reject marker samples that jump more than this
-    MAX_Z_JUMP = np.deg2rad(30)  # reject z-axis flips (planar ambiguity)
+    ALPHA = 0.2            # EMA filter alpha
+    POS_EPS = 0.001        # position epsilon, converged if error is less than this value
+    ANG_EPS = np.deg2rad(0.5) # rotation epsilon, converged if error is less than this value
+    SETTLE_TICKS = 25      # tracking is complete if pose error doesn't exceed bounds for this time in ticks
+    MAX_JUMP = 0.05        # reject marker samples that jump more than this in meters
+    MAX_Z_JUMP = np.deg2rad(30)  # reject z-axis samples that rotate more than this
+
+    def __init__(self):
+        self.z_f = None     # filtered marker z-axis
+        self.p_f = None     # filtered marker position
+        self.settled = 0
+
 
     def on_enter(self, node):
         node.get_logger().info("Tracking marker...")
-        self.z_f = None      # filtered marker z-axis (unit vector, into the board)
-        self.p_f = None      # filtered marker position
+        # Reset the values
+        self.z_f = None
+        self.p_f = None
         self.settled = 0
 
     @staticmethod
@@ -52,7 +53,6 @@ class TrackMarkerSB(StateBehavior):
             self.z_f, self.p_f = z_m, p_m
             return True
 
-        # outlier / flip rejection
         ang = np.arccos(np.clip(np.dot(self.z_f, z_m), -1.0, 1.0))
         if np.linalg.norm(p_m - self.p_f) > self.MAX_JUMP or ang > self.MAX_Z_JUMP:
             node.get_logger().warn("Rejected marker sample (jump/flip)", throttle_duration_sec=1.0)
@@ -72,21 +72,21 @@ class TrackMarkerSB(StateBehavior):
         z_des = self.z_f
         p_des = self.p_f - node.standoff * z_des   # hover on the outward side of the board
 
-        # --- current commanded pose ---
+        # Current pose
         o = node.target_pose.pose.orientation
         pos = node.target_pose.pose.position
         R_curr = R.from_quat([o.x, o.y, o.z, o.w])
         p_curr = np.array([pos.x, pos.y, pos.z])
         z_curr = R_curr.apply([0.0, 0.0, 1.0])
 
-        # --- orientation step: minimal rotation, keeps current yaw ---
+        # Next orientation
         rot_err = self._min_rotation(z_curr, z_des)
         angle_err = rot_err.magnitude()
         ratio = min(node.angular_speed * node.dt / angle_err, 1.0) if angle_err > 1e-9 else 1.0
         R_next = R.from_rotvec(rot_err.as_rotvec() * ratio) * R_curr
         q_next = R_next.as_quat()
 
-        # --- position step ---
+        # Next translation
         pos_err_vec = p_des - p_curr
         pos_err = np.linalg.norm(pos_err_vec)
         step = node.linear_speed * node.dt
