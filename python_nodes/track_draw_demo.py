@@ -20,7 +20,7 @@ from scipy.spatial.transform import Slerp
 
 from behaviors import StateBehavior, BehaviorGraph
 from tracker import TrackMarkerSB
-from python_nodes.old.trajectories import generate_trajectory
+from trajectories import generate_trajectory
 
 
 class FreeContactFSM(BehaviorGraph):
@@ -66,7 +66,7 @@ class FreeContactExperimentNode(Node):
         super().__init__('free_contact_node')
         # Configuration & Variables
         self.logger = None
-        self.exp_number = 77
+        self.exp_number = 80
 
         self.base_frame = 'fr3_link0'
         self.marker_frame = 'cam1_marker'
@@ -90,8 +90,8 @@ class FreeContactExperimentNode(Node):
         self.k_d = 0.00006
         self.max_correction = 0.02
 
-        #self.waypoints = [(0.1, 0.0), (0.0, -0.03), (-0.1, 0.0), (0.0, 0.03)]
-        self.waypoints = [(-0.01, 0.0)]
+        self.waypoints = [(0.1, 0.0), (0.0, 0.03), (-0.1, 0.0), (0.0, -0.03)]
+        #self.waypoints = [(-0.01, 0.0)]
         self.current_force = 0.0
         self.surface_point = np.array([0, 0, 0], dtype=float)
         self.surface_normal = np.array([1.0, 0.0, 0.0, 0.0], dtype=float)

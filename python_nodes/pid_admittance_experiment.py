@@ -14,7 +14,7 @@ from scipy.spatial.transform import Rotation as R
 from scipy.spatial.transform import Slerp
 
 from behaviors import StateBehavior, BehaviorGraph
-from python_nodes.old.trajectories import generate_trajectory
+from trajectories import generate_trajectory
 
 
 class FreeContactFSM(BehaviorGraph):
